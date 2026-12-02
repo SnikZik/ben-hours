@@ -1,6 +1,6 @@
 // Network first for the app shell, cache only as an offline fallback. API calls are never cached.
-var CACHE = 'ben-v1';
-var SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png'];
+var CACHE = 'ben-v2';
+var SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'tom.jpg', 'watcher.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
