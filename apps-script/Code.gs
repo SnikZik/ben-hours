@@ -12,8 +12,8 @@ var CONFIG = {
   REMIND_HOURS: 3,
   REPORT_EMAILS: '__REPORT_EMAILS__', // Snir: day summary and every change Tom makes
   THREAD_EMAILS: '__THREAD_EMAILS__', // Tom: one thread per day, important events only
-  APP_URL: 'https://ben.snirdote.co.il/?k=',
-  BOARD_URL: 'https://ben.snirdote.co.il/manager.html?m='
+  APP_URL: 'https://snikzik.github.io/ben-hours/?k=',
+  BOARD_URL: 'https://snikzik.github.io/ben-hours/manager.html?m='
 };
 
 var LOG_TAB = 'יומן לחיצות';
