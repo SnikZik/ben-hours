@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14342f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="שעות טום">
+<title>שעות טום</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#14342f; --ink:#f4f1e8; --muted:#a9bfb7; --card:#1c443d; --line:#2b574f;
+  --start:#e9b44c; --start-ink:#2b2005;
+  --break:#f4f1e8; --break-ink:#14342f;
+  --end:#d9674e; --end-ink:#fff8f4;
+  --ok:#7fd1a8; --warn:#f0a35e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;
+  padding:max(20px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));
+  max-width:520px;margin-inline:auto;
+}
+header{padding:4px 4px 16px}
+#hello{margin:0;font-size:17px;color:var(--muted);font-weight:500}
+#status{margin:6px 0 0;font-size:28px;font-weight:800;line-height:1.15}
+#clock{margin:12px 0 0;font-size:56px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+#detail{margin:8px 0 0;font-size:15px;color:var(--muted);min-height:1.3em}
+.actions{display:flex;gap:10px}
+button{
+  border:0;border-radius:18px;font:inherit;font-weight:800;cursor:pointer;
+  transition:transform .08s ease,opacity .2s ease;
+}
+button:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.25;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.actions button{flex:1;min-height:76px;font-size:22px}
+.actions button[hidden]{display:none}
+#start{background:var(--start);color:var(--start-ink)}
+#pause{background:var(--break);color:var(--break-ink)}
+#end{background:var(--end);color:var(--end-ink)}
+body.busy .actions button,body.busy .task button{opacity:.25;pointer-events:none}
+#toast{
+  margin:12px 0 0;min-height:42px;padding:10px 14px;border-radius:14px;
+  font-size:16px;text-align:center;background:transparent;color:transparent;
+}
+#toast.show{background:var(--card);color:var(--ink)}
+#toast.err{background:#5c2318;color:#ffe6df}
+h2{margin:18px 4px 10px;font-size:19px;font-weight:800}
+#tasks{display:flex;flex-direction:column;gap:10px}
+.empty{color:var(--muted);font-size:16px;padding:6px 4px}
+.task{background:var(--card);border:2px solid transparent;border-radius:18px;padding:14px 14px 12px}
+.task.active{border-color:var(--start)}
+.task-top{display:flex;align-items:flex-start;gap:10px}
+.task-title{flex:1;margin:0;font-size:19px;font-weight:700;line-height:1.3;cursor:pointer}
+.task-state{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap;padding-top:3px}
+.task-state.stuck{color:var(--end)}
+.task-state.review{color:var(--ok)}
+.bar{height:10px;border-radius:6px;background:var(--line);margin:12px 0 8px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--start);border-radius:6px}
+.task-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted)}
+.task-meta .late{color:var(--warn);font-weight:700}
+.task-live{font-weight:700;color:var(--start);font-variant-numeric:tabular-nums}
+.notes-toggle{background:none;border:0;padding:8px 0 0;color:var(--start);font-size:15px;font-weight:700;text-decoration:underline;border-radius:0}
+.notes-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.notes-list li{background:var(--line);border-radius:12px;padding:8px 10px;font-size:15px;line-height:1.45}
+.notes-list .when{color:var(--muted);font-size:13px}
+.task-actions{display:flex;gap:8px;margin-top:12px}
+.task-actions button{flex:1;min-height:48px;font-size:17px;background:var(--line);color:var(--ink)}
+.task-actions button.on{background:var(--start);color:var(--start-ink)}
+#done li{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;font-size:16px;line-height:1.4}
+#done .when{color:var(--muted);font-size:14px}
+
+/* Sheets */
+.sheet{
+  position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;
+  padding:12px 12px max(12px,env(safe-area-inset-bottom));background:rgba(9,28,25,.84);z-index:10;
+}
+.sheet[hidden]{display:none}
+.card{
+  width:100%;max-width:480px;max-height:92vh;overflow:auto;padding:22px 18px 18px;border-radius:24px;
+  background:var(--ink);color:var(--bg);display:flex;flex-direction:column;gap:10px;
+}
+.card h3{margin:0;font-size:23px;font-weight:800;line-height:1.25}
+.hint{font-size:15px;color:#4b625b;margin:0}
+textarea,input[type=text]{
+  width:100%;padding:11px 13px;border:2px solid #c9d3cf;border-radius:14px;
+  font:inherit;font-size:17px;line-height:1.4;color:var(--bg);background:#fff;resize:vertical;
+}
+textarea{min-height:84px}
+textarea:focus,input:focus{outline:none;border-color:var(--bg)}
+.card button{min-height:52px;font-size:18px}
+.primary{background:var(--bg);color:var(--ink);min-height:60px!important}
+.ghost{background:transparent;color:var(--bg);font-weight:600}
+.soft{background:#e3e9e6;color:var(--bg)}
+.mic.on{background:var(--end);color:var(--end-ink)}
+.mic-status{margin:0;min-height:1.2em;font-size:14px;color:#4b625b}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{flex:1}
+.block{border:2px solid #dfe5e2;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.block-title{margin:0;font-size:18px;font-weight:800}
+.pct{display:flex;align-items:center;gap:12px}
+.pct input{flex:1;accent-color:var(--bg);height:32px}
+.pct output{min-width:56px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
+.pick{display:flex;align-items:center;gap:12px;padding:12px;border:2px solid #dfe5e2;border-radius:14px;font-size:18px;font-weight:600;cursor:pointer}
+.pick input{width:24px;height:24px;accent-color:var(--bg)}
+.pick small{display:block;font-weight:400;color:#4b625b;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#e9eeeb;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:13px;color:#4b625b}
+.desc{white-space:pre-wrap;font-size:16px;line-height:1.5;margin:0}
+.list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.list li{background:#eef2f0;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.45}
+.list .who{font-weight:800}
+.list .when{color:#4b625b;font-size:13px}
+.question{background:#fbe3dc;border-radius:12px;padding:10px 12px;font-size:16px}
+h4{margin:8px 0 0;font-size:16px}
+
+</style>
+</head>
+<body>
+<header>
+  <p id="hello">שלום בן</p>
+  <p id="status" role="status" aria-live="polite">טוען</p>
+  <p id="clock" aria-hidden="true">0:00</p>
+  <p id="detail"></p>
+</header>
+<div class="actions">
+  <button id="start" disabled>התחלתי לעבוד</button>
+  <button id="pause" hidden>יצאתי להפסקה</button>
+  <button id="end" hidden>סיימתי לעבוד</button>
+</div>
+<p id="toast"></p>
+<h2>המשימות שלי</h2>
+<div id="tasks"><p class="empty">טוען משימות</p></div>
+<section id="done-wrap" hidden><h2 id="done-sum"></h2><ul id="done" class="list done"></ul></section>
+
+<div id="pick" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pick-title" hidden>
+  <div class="card">
+    <h3 id="pick-title">על מה אתה עובד?</h3>
+    <p class="hint">אפשר לבחור כמה משימות. הזמן מתחלק ביניהן.</p>
+    <div id="pick-list" class="list"></div>
+    <button id="pick-ok" class="primary" type="button"></button>
+    <button id="pick-cancel" class="ghost" type="button">ביטול</button>
+  </div>
+</div>
+
+<div id="report" class="sheet" role="dialog" aria-modal="true" aria-labelledby="report-title" hidden>
+  <div class="card">
+    <h3 id="report-title"></h3>
+    <div id="report-tasks" class="list"></div>
+    <div id="report-general">
+      <label id="report-general-label" class="hint" for="report-general-text"></label>
+      <textarea id="report-general-text" dir="rtl"></textarea>
+      <div class="row"><button class="soft mic" type="button" data-target="report-general-text">הקלטה קולית</button></div>
+    </div>
+    <p class="mic-status" id="mic-status" aria-live="polite"></p>
+    <button id="report-ok" class="primary" type="button"></button>
+    <button id="report-cancel" class="ghost" type="button">ביטול</button>
+  </div>
+</div>
+
+<div id="detail-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+  <div class="card">
+    <h3 id="d-title"></h3>
+    <div id="d-body"></div>
+    <button id="d-close" class="ghost" type="button">סגירה</button>
+  </div>
+</div>
+
+<script src="config.js?v=3"></script>
+<script src="app.js?v=7"></script>
+</body>
+</html>
